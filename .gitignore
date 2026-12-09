@@ -1,0 +1,31 @@
+# Môi trường ảo Python
+venv/
+.venv/
+env/
+/.vendor/
+
+# Bytecode và cache của Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# File bảo mật chứa mật khẩu CSDL
+.env
+
+# Cấu hình IDE cá nhân
+.vscode/
+.idea/
+
+# File nhật ký và tạm thời
+*.log
+*.tmp
+
+# File xuất ra khi chạy ứng dụng (hóa đơn, báo cáo, sao lưu)
+exports/
+
+# Thư mục cấu hình của công cụ soạn code
+.claude/
+
+# Tài liệu tham khảo tải về, không nộp
+Techstore-main/

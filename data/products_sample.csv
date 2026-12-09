@@ -1,0 +1,27 @@
+sku,product_name,category_name,supplier_name,brand,specs,import_price,selling_price,stock_quantity,warranty_months,image_path
+DT001,iPhone 15 Pro Max 256GB,Điện thoại,Digiworld Việt Nam,Apple,"A17 Pro, Màn 6.7 inch OLED 120Hz, 256GB, Khung Titan",26500000.00,29990000.00,15,12,iphone_15_prm.jpg
+DT002,iPhone 15 128GB,Điện thoại,Digiworld Việt Nam,Apple,"A16 Bionic, Màn 6.1 inch Dynamic Island, 128GB",18500000.00,21490000.00,20,12,iphone_15.jpg
+DT003,Samsung Galaxy S24 Ultra,Điện thoại,Synnex FPT,Samsung,"Snapdragon 8 Gen 3, Camera 200MP, Bút S-Pen, 256GB",24000000.00,27990000.00,12,12,galaxy_s24u.jpg
+DT004,Samsung Galaxy A55 5G,Điện thoại,Synnex FPT,Samsung,"Exynos 1480, RAM 8GB, 128GB, Pin 5000mAh",7800000.00,9490000.00,25,12,galaxy_a55.jpg
+DT005,Xiaomi 14 5G 256GB,Điện thoại,Digiworld Việt Nam,Xiaomi,"Snapdragon 8 Gen 3, Leica Camera, Màn 1.5K 120Hz",14500000.00,16990000.00,10,18,xiaomi_14.jpg
+DT006,OPPO Reno11 F 5G,Điện thoại,Petrosetco,OPPO,"Dimensity 7050, Màn AMOLED 120Hz, Sạc 67W",6900000.00,8290000.00,18,12,oppo_reno11f.jpg
+LT001,MacBook Air M3 13 inch 8GB/256GB,Laptop,Digiworld Việt Nam,Apple,"Chip Apple M3 8-core CPU, RAM 8GB, SSD 256GB, Màn Liquid Retina",24200000.00,27490000.00,14,12,macbook_air_m3.jpg
+LT002,MacBook Pro 14 inch M3 Pro 18GB/512GB,Laptop,Digiworld Việt Nam,Apple,"Chip M3 Pro 11-core, RAM 18GB, SSD 512GB, Màn Liquid Retina XDR",40500000.00,45990000.00,8,12,macbook_pro_14.jpg
+LT003,Dell XPS 13 Plus 9320,Laptop,Synnex FPT,Dell,"Intel Core i7-1360P, RAM 16GB, SSD 512GB, Màn 3.5K OLED Touch",28500000.00,32990000.00,6,24,dell_xps13.jpg
+LT004,Asus ROG Strix G16 G614JVR,Laptop,Viễn Sơn,Asus,"Intel Core i9-14900HX, RTX 4060 8GB, RAM 16GB, SSD 1TB, 165Hz",31000000.00,35990000.00,7,24,asus_rog_g16.jpg
+LT005,Lenovo ThinkPad X1 Carbon Gen 11,Laptop,Synnex FPT,Lenovo,"Intel Core i7-1355U, RAM 16GB, SSD 512GB, Bàn phím gõ êm",33500000.00,38500000.00,5,36,thinkpad_x1.jpg
+LT006,HP Pavilion 15 eg3095TU,Laptop,Synnex FPT,HP,"Intel Core i5-1335U, RAM 16GB, SSD 512GB, Màn 15.6 inch FHD",13800000.00,15990000.00,20,12,hp_pavilion_15.jpg
+MT001,iPad Air 6 M2 11 inch 128GB WiFi,Máy tính bảng,Digiworld Việt Nam,Apple,"Chip Apple M2, Màn Liquid Retina 11 inch, Hỗ trợ Apple Pencil Pro",14500000.00,16990000.00,16,12,ipad_air_m2.jpg
+MT002,iPad Pro M4 11 inch 256GB,Máy tính bảng,Digiworld Việt Nam,Apple,"Chip Apple M4, Màn Ultra Retina XDR OLED, Siêu mỏng 5.3mm",23500000.00,26990000.00,9,12,ipad_pro_m4.jpg
+MT003,Samsung Galaxy Tab S9 128GB,Máy tính bảng,Synnex FPT,Samsung,"Snapdragon 8 Gen 2, Màn Dynamic AMOLED 2X, Kèm bút S-Pen",15800000.00,18490000.00,10,12,tab_s9.jpg
+MT004,Xiaomi Pad 6 8GB/256GB,Máy tính bảng,Digiworld Việt Nam,Xiaomi,"Snapdragon 870, Màn 11 inch 144Hz WQHD+, Pin 8840mAh",6500000.00,7990000.00,15,18,xiaomi_pad6.jpg
+TN001,Apple AirPods Pro 2 MagSafe USB-C,Tai nghe,Digiworld Việt Nam,Apple,"Chống ồn chủ động ANC gấp 2 lần, Chip H2, Kháng nước IP54",4850000.00,5690000.00,30,12,airpods_pro2.jpg
+TN002,Apple AirPods 4 Chống ồn chủ động,Tai nghe,Digiworld Việt Nam,Apple,"Chip H2, Chống ồn chủ động, Âm thanh không gian cá nhân hóa",3850000.00,4490000.00,25,12,airpods_4.jpg
+TN003,Sony WH-1000XM5 Chống ồn đỉnh cao,Tai nghe,Petrosetco,Sony,"Chống ồn hàng đầu với 8 micro, Pin 30 giờ, Âm thanh Hi-Res",6800000.00,7990000.00,12,12,sony_wh1000xm5.jpg
+TN004,Samsung Galaxy Buds3 Pro,Tai nghe,Synnex FPT,Samsung,"Thiết kế Blade Light mới, Âm thanh 24bit Hi-Fi, Khử ồn ANC",3600000.00,4290000.00,20,12,buds3_pro.jpg
+TN005,JBL Tune 720BT Chụp tai không dây,Tai nghe,Petrosetco,JBL,"Âm bass sâu JBL Pure Bass Sound, Pin 76 giờ, Bluetooth 5.3",1300000.00,1690000.00,18,12,jbl_tune720.jpg
+PK001,Củ sạc nhanh Anker 511 Nano 3 30W,Phụ kiện,Petrosetco,Anker,"Công nghệ GaN III, Cổng Type-C, Chân gập nhỏ gọn",290000.00,420000.00,50,18,anker_30w.jpg
+PK002,Củ sạc nhanh Ugreen Nexode Pro 65W 3 Cổng,Phụ kiện,Petrosetco,Ugreen,"2 cổng USB-C + 1 cổng USB-A, GaNInfinity sạc cùng lúc 3 thiết bị",650000.00,890000.00,40,18,ugreen_65w.jpg
+PK003,Chuột công thái học Logitech MX Master 3S,Phụ kiện,Viễn Sơn,Logitech,"Cảm biến 8K DPI mọi bề mặt, Cuộn siêu tốc MagSpeed, Nhấp êm Quiet Click",1950000.00,2390000.00,22,12,mx_master_3s.jpg
+PK004,Bàn phím cơ không dây Keychron K2 Pro,Phụ kiện,Viễn Sơn,Keychron,"Layout 75%, Kết nối 3 thiết bị, Keycap PBT OSA, Hotswap",1850000.00,2290000.00,15,12,keychron_k2.jpg
+PK005,Pin sạc dự phòng Xiaomi 20000mAh 50W,Phụ kiện,Digiworld Việt Nam,Xiaomi,"Sạc siêu nhanh Type-C 50W, 3 cổng sạc ra, Lõi pin Polymer",550000.00,750000.00,35,12,xiaomi_powerbank.jpg

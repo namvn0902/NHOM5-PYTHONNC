@@ -1,0 +1,10 @@
+mysql-connector-python>=9.2.0
+pillow>=10.0.0
+matplotlib>=3.7.0
+python-dotenv>=1.0.0
+qrcode>=7.4
+google-genai>=1.0
+pytest>=7.0.0
+
+# Tuỳ chọn: xuất báo cáo dạng .xlsx (không có sẽ tự xuất .csv)
+# openpyxl>=3.1.0

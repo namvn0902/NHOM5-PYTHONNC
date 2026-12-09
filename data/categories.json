@@ -1,0 +1,22 @@
+[
+  {
+    "category_name": "Điện thoại",
+    "description": "Smartphone chính hãng Apple, Samsung, Xiaomi, OPPO..."
+  },
+  {
+    "category_name": "Laptop",
+    "description": "Laptop học tập, văn phòng, đồ họa và gaming cao cấp"
+  },
+  {
+    "category_name": "Máy tính bảng",
+    "description": "Tablet iPad, Samsung Galaxy Tab, Xiaomi Pad màn hình lớn"
+  },
+  {
+    "category_name": "Tai nghe",
+    "description": "Tai nghe không dây chống ồn, chụp tai và loa bluetooth"
+  },
+  {
+    "category_name": "Phụ kiện",
+    "description": "Củ sạc nhanh, cáp sạc type C, pin dự phòng, chuột và bàn phím cơ"
+  }
+]
