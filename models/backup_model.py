@@ -4,6 +4,7 @@ Sao lưu & khôi phục toàn bộ dữ liệu MySQL ra/vào một file JSON.
 - Khôi phục: GHI ĐÈ toàn bộ dữ liệu trong một transaction (tắt kiểm tra khóa ngoại tạm thời).
 """
 import json
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -58,6 +59,15 @@ class BackupModel:
         data = json.loads(Path(file_path).read_text(encoding="utf-8"))
         if data.get("format") != FORMAT_TAG or not isinstance(data.get("tables"), dict):
             raise ValueError("File không phải bản sao lưu của ứng dụng này!")
+        # Thiếu bảng mà vẫn khôi phục thì bảng đó bị xóa trắng, nên phải từ chối ngay từ đầu.
+        missing = [t for t in BACKUP_TABLES if not isinstance(data["tables"].get(t), list)]
+        if missing:
+            raise ValueError("File sao lưu thiếu dữ liệu của bảng: " + ", ".join(missing))
+        # Tên cột được ghép vào câu INSERT nên chỉ chấp nhận chữ, số và gạch dưới.
+        for rows in data["tables"].values():
+            for row in rows:
+                if not isinstance(row, dict) or not all(re.fullmatch(r"\w+", c) for c in row):
+                    raise ValueError("File sao lưu có dòng dữ liệu không hợp lệ!")
         return data
 
     def restore_from_file(self, file_path: str | Path) -> dict:

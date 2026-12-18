@@ -38,11 +38,13 @@ class AssistantView(tk.Frame):
         chips = tk.Frame(card.body, bg=COLOR_CARD)
         chips.pack(fill=tk.X, pady=(0, 8))
         tk.Label(chips, text="Gợi ý:", font=FONT_SMALL_BOLD, fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(side=tk.LEFT, padx=(0, 6))
+        self._chips = {}
         for text in SUGGESTIONS:
             chip = tk.Label(chips, text=text, font=FONT_SMALL_BOLD, fg=COLOR_PRIMARY, bg=COLOR_PRIMARY_LIGHT,
                             padx=8, pady=3, cursor="hand2")
             chip.pack(side=tk.LEFT, padx=(0, 5))
             chip.bind("<Button-1>", lambda e, t=text: self._send_text(t))
+            self._chips[text] = chip
 
         box = tk.Frame(card.body, bg=COLOR_CARD, highlightthickness=1, highlightbackground=COLOR_BORDER)
         box.pack(fill=tk.BOTH, expand=True)
@@ -66,6 +68,12 @@ class AssistantView(tk.Frame):
         self.btn_send = ttk.Button(bar, text="Gửi ➤", style="Primary.TButton",
                                    command=lambda: self._send_text(self.entry.get()))
         self.btn_send.pack(side=tk.LEFT, padx=(GAP, 0))
+
+    def hide_suggestions(self, texts):
+        """Ẩn các câu hỏi gợi ý mà vai trò hiện tại không được xem số liệu."""
+        for text in texts:
+            if text in self._chips:
+                self._chips[text].pack_forget()
 
     def bind_send(self, callback):
         self._on_send = callback

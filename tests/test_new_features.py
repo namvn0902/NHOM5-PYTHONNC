@@ -5,12 +5,16 @@ báo cáo lợi nhuận, trợ lý offline, sao lưu/khôi phục, nhật ký, r
 LƯU Ý: bộ test ghi dữ liệu thật, hãy chạy trên CSDL thử (ví dụ đặt DB_NAME=techstore_test).
 Mỗi test tự tạo sản phẩm / khách hàng tạm và dọn sạch sau khi chạy.
 """
+import json
+import queue
 import uuid
 from decimal import Decimal
 
 import pytest
 
-from controllers.assistant_controller import AssistantEngine
+from controllers import assistant_controller
+from controllers.assistant_controller import (DEFAULT_ERROR_REPLY, NO_CUSTOMER_TEXT, NO_REVENUE_TEXT,
+                                              AssistantController, AssistantEngine, build_data_summary)
 from database.db_connection import get_connection
 from models.audit_model import AuditModel
 from models.backup_model import BackupModel
@@ -243,7 +247,7 @@ def test_audit_log_write_and_search():
 
 # ---------------------------------------------------------------- trợ lý & sao lưu
 def test_assistant_engine_answers_from_database():
-    bot = AssistantEngine()
+    bot = AssistantEngine("ADMIN")
     assert "Doanh thu" in bot.answer("doanh thu thang nay")
     assert "Lợi nhuận" in bot.answer("Lợi nhuận năm nay?")
     assert "Top bán chạy" in bot.answer("top ban chay")
@@ -277,3 +281,52 @@ def test_vietqr_crc_and_fields():
     assert "01100123456789" in text               # số tài khoản
     assert "54071250000" in text                  # số tiền
     assert text[-4:] == crc16(text[:-4])          # CRC cuối chuỗi khớp phần trước nó
+
+
+@pytest.mark.parametrize("role", ["SALES", "WAREHOUSE"])
+def test_assistant_hides_revenue_from_non_admin(role):
+    assert AssistantEngine(role).answer("Lợi nhuận tháng này") == NO_REVENUE_TEXT
+    summary = build_data_summary(role)
+    assert "doanh thu " not in summary and "lợi nhuận " not in summary
+    assert "Lợi nhuận" in AssistantEngine("ADMIN").answer("Lợi nhuận tháng này")
+
+
+def test_assistant_data_sent_out_has_no_customer_phone(temp_product, temp_customer):
+    ok, msg, _ = OrderModel().create_order_transaction(
+        {"order_code": "T" + uuid.uuid4().hex[:12], "customer_id": temp_customer["customer_id"], "user_id": 1,
+         "total_amount": 1500000000, "discount_amount": 0, "final_amount": 1500000000},
+        [{"product_id": temp_product["product_id"], "quantity": 1, "unit_price": 1500000000}])
+    assert ok, msg
+    phone = temp_customer["phone"]
+    assert phone in AssistantEngine("SALES").answer("khách mua nhiều nhất")
+    assert phone not in AssistantEngine("SALES", external=True).answer("khách mua nhiều nhất")
+    for role in ("ADMIN", "SALES", "WAREHOUSE"):
+        assert phone not in build_data_summary(role)
+    assert temp_customer["full_name"] not in build_data_summary("WAREHOUSE")
+    assert AssistantEngine("WAREHOUSE").answer("khách mua nhiều nhất") == NO_CUSTOMER_TEXT
+
+
+def test_assistant_worker_always_returns_a_reply(monkeypatch):
+    def boom(*_args):
+        raise RuntimeError("mất kết nối")
+
+    monkeypatch.setattr(assistant_controller, "ask_gemini", boom)
+    controller = AssistantController.__new__(AssistantController)   # không cần giao diện
+    controller.role, controller.history, controller.answers = "ADMIN", [], queue.Queue()
+    controller.answer_offline = boom                                 # cả bộ offline cũng lỗi
+    with pytest.raises(RuntimeError):
+        controller._worker("doanh thu")
+    assert controller.answers.get_nowait() == DEFAULT_ERROR_REPLY
+
+
+def test_restore_rejects_backup_with_missing_table(tmp_path):
+    backup = BackupModel()
+    path = backup.export_to_file(tmp_path / "full.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["tables"]["orders"]
+    broken = tmp_path / "broken.json"
+    broken.write_text(json.dumps(data), encoding="utf-8")
+    before = len(OrderModel().get_all())
+    with pytest.raises(ValueError, match="orders"):
+        backup.restore_from_file(broken)
+    assert len(OrderModel().get_all()) == before

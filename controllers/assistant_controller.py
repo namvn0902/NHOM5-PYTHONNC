@@ -54,15 +54,35 @@ HOW_TO = [
      "Báo cáo: màn Báo cáo (chỉ quản trị viên) → chọn khoảng ngày, nhóm theo ngày/tháng/năm → '⭳ Xuất báo cáo' ra Excel/CSV."),
 ]
 
-HELP_TEXT = ("Mình có thể trả lời:\n"
-             "• Doanh thu / lợi nhuận: hôm nay, hôm qua, tuần này, 7 ngày, tháng này, tháng trước, năm nay\n"
-             "• Hàng sắp hết, còn bao nhiêu <tên sản phẩm>\n"
-             "• Top bán chạy, khách mua nhiều nhất, hóa đơn gần đây, tra mã hóa đơn HD…\n"
-             "• Cách bán hàng / nhập hàng / hủy đơn / hoàn trả / bảo hành / sao lưu / tích điểm")
+# Nhóm dữ liệu theo vai trò, khớp với quyền xem trên các màn hình:
+# doanh thu / giá vốn / lợi nhuận chỉ Quản trị (màn Báo cáo); thông tin khách hàng chỉ Quản trị và Thu ngân.
+REVENUE_ROLES = ("ADMIN",)
+CUSTOMER_ROLES = ("ADMIN", "SALES")
+
+NO_REVENUE_TEXT = ("Tài khoản của bạn không có quyền xem doanh thu, giá vốn và lợi nhuận. "
+                   "Các số liệu này chỉ Quản trị được xem ở màn Báo cáo.")
+NO_CUSTOMER_TEXT = "Tài khoản của bạn không có quyền xem thông tin khách hàng."
+DEFAULT_ERROR_REPLY = "Xin lỗi, hiện chưa trả lời được câu hỏi này. Vui lòng thử lại."
+
+
+def help_text(role: str) -> str:
+    """Danh sách nội dung hỏi được, tùy theo quyền của vai trò."""
+    lines = ["Mình có thể trả lời:"]
+    if role in REVENUE_ROLES:
+        lines.append("• Doanh thu / lợi nhuận: hôm nay, hôm qua, tuần này, 7 ngày, tháng này, tháng trước, năm nay")
+    lines.append("• Hàng sắp hết, còn bao nhiêu <tên sản phẩm>")
+    customers = "khách mua nhiều nhất, " if role in CUSTOMER_ROLES else ""
+    lines.append(f"• Top bán chạy, {customers}hóa đơn gần đây, tra mã hóa đơn HD…")
+    lines.append("• Cách bán hàng / nhập hàng / hủy đơn / hoàn trả / bảo hành / sao lưu / tích điểm")
+    return "\n".join(lines)
 
 
 class AssistantEngine:
-    def __init__(self):
+    def __init__(self, role: str = "", external: bool = False):
+        """role: vai trò người hỏi. external=True khi câu trả lời sẽ được gửi ra dịch vụ ngoài (Gemini),
+        lúc đó bỏ thông tin định danh khách hàng."""
+        self.role = role
+        self.external = external
         self.report = ReportModel()
         self.products = ProductModel()
         self.orders = OrderModel()
@@ -96,13 +116,13 @@ class AssistantEngine:
         q = remove_accents(question)
         q = re.sub(r"\s+", " ", q)
         if not q:
-            return HELP_TEXT
+            return help_text(self.role)
 
         if any(k in q for k in ("cach", "huong dan", "lam sao", "lam the nao", "the nao de")):
             for keys, text in HOW_TO:
                 if any(k in q for k in keys):
                     return text
-            return HELP_TEXT
+            return help_text(self.role)
 
         code = re.search(r"\b(hd[\w-]{6,})", q)
         if code:
@@ -112,11 +132,14 @@ class AssistantEngine:
             o = found[0]
             details = self.orders.get_order_details(o["order_id"])
             items = "\n".join(f"  - {d['quantity']} x {d['product_name']}" for d in details)
+            customer = "" if self.external else f" · Khách: {o.get('customer_name') or 'Khách lẻ'}"
             return (f"Hóa đơn {o['order_code']} ({STATUS_LABELS.get(o['status'], o['status'])})\n"
-                    f"Thời gian: {format_datetime(o['order_date'])} · Khách: {o.get('customer_name') or 'Khách lẻ'}\n"
+                    f"Thời gian: {format_datetime(o['order_date'])}{customer}\n"
                     f"Thanh toán: {format_currency(o['final_amount'])} ({o['payment_method']})\n{items}")
 
         if any(k in q for k in ("doanh thu", "doanh so", "loi nhuan", "ban duoc", "thu duoc", "kiem duoc")):
+            if self.role not in REVENUE_ROLES:
+                return NO_REVENUE_TEXT
             start, end, label = self._period(q)
             k = self.report.get_kpis(start, end)
             return (f"Kết quả {label}:\n"
@@ -150,16 +173,21 @@ class AssistantEngine:
             top = self.report.get_top_selling_products(5, start, end)
             if not top:
                 return f"Chưa có sản phẩm nào được bán trong {label}."
+            show_sales = self.role in REVENUE_ROLES
             return f"Top bán chạy ({label}):\n" + "\n".join(
-                f"  {i}. {p['product_name']} - {int(p['total_sold'])} chiếc · {format_currency(p['total_sales'])}"
+                f"  {i}. {p['product_name']} - {int(p['total_sold'])} chiếc"
+                + (f" · {format_currency(p['total_sales'])}" if show_sales else "")
                 for i, p in enumerate(top, 1))
 
         if "khach" in q and any(k in q for k in ("nhieu nhat", "top", "vip", "than thiet", "chi tieu")):
+            if self.role not in CUSTOMER_ROLES:
+                return NO_CUSTOMER_TEXT
             top = self.customers.get_top_customers(5)
             if not top:
                 return "Chưa có khách hàng thành viên nào mua hàng."
             return "Khách hàng chi tiêu nhiều nhất:\n" + "\n".join(
-                f"  {i}. {'★ ' if c.get('is_vip') else ''}{c['full_name']} ({c['phone']}) - "
+                f"  {i}. {'★ ' if c.get('is_vip') else ''}{c['full_name']}"
+                + ("" if self.external else f" ({c['phone']})") + " - "
                 f"{c['order_count']} đơn · {format_currency(c['total_spent'])} · {c['loyalty_points']} điểm"
                 for i, c in enumerate(top, 1))
 
@@ -168,28 +196,31 @@ class AssistantEngine:
             if not recent:
                 return "Chưa có hóa đơn nào."
             return "5 hóa đơn gần nhất:\n" + "\n".join(
-                f"  - {o['order_code']} · {format_datetime(o['order_date'])} · {o.get('customer_name') or 'Khách lẻ'} · "
+                f"  - {o['order_code']} · {format_datetime(o['order_date'])} · "
+                + ("" if self.external else f"{o.get('customer_name') or 'Khách lẻ'} · ") +
                 f"{format_currency(o['final_amount'])} · {STATUS_LABELS.get(o['status'], o['status'])}" for o in recent)
 
         if any(q.startswith(k) for k in ("xin chao", "chao", "hello", "hi")):
-            return "Chào bạn! " + HELP_TEXT
+            return "Chào bạn! " + help_text(self.role)
 
-        return "Mình chưa hiểu câu hỏi này. " + HELP_TEXT
+        return "Mình chưa hiểu câu hỏi này. " + help_text(self.role)
 
 
-def build_data_summary():
-    """Tóm tắt số liệu hiện tại của cửa hàng thành văn bản để gửi kèm câu hỏi cho Gemini."""
+def build_data_summary(role: str):
+    """Tóm tắt số liệu hiện tại của cửa hàng thành văn bản để gửi kèm câu hỏi cho Gemini.
+    Chỉ gồm những nhóm dữ liệu vai trò đó được xem; không gửi số điện thoại hay tên khách trên hóa đơn."""
     report = ReportModel()
     today = date.today()
     lines = [f"Hôm nay là {today:%d/%m/%Y}."]
 
     last_month_end = today.replace(day=1) - timedelta(days=1)
-    for label, start, end in (("Hôm nay", today, today),
+    periods = (("Hôm nay", today, today),
                               ("Hôm qua", today - timedelta(days=1), today - timedelta(days=1)),
                               ("Tuần này", today - timedelta(days=today.weekday()), today),
                               ("Tháng này", today.replace(day=1), today),
                               (f"Tháng trước ({last_month_end:%m/%Y})", last_month_end.replace(day=1), last_month_end),
-                              ("Năm nay", today.replace(month=1, day=1), today)):
+                              ("Năm nay", today.replace(month=1, day=1), today))
+    for label, start, end in periods if role in REVENUE_ROLES else ():
         k = report.get_kpis(start, end)
         lines.append(f"{label}: doanh thu {format_currency(k['total_revenue'])}, {k['total_orders']} hóa đơn, "
                      f"lợi nhuận {format_currency(k['total_profit'])}, bán {k['items_sold']} sản phẩm.")
@@ -207,22 +238,30 @@ def build_data_summary():
     lines += [f"- {p['product_name']} ({p['sku']}): còn {p['stock_quantity']}, tối thiểu {p['min_stock']}"
               for p in low] or ["- Không có sản phẩm nào."]
 
-    lines.append("\n10 hóa đơn gần nhất (mã | thời gian | khách | tiền thanh toán | hình thức | trạng thái):")
+    lines.append("\n10 hóa đơn gần nhất (mã | thời gian | tiền thanh toán | hình thức | trạng thái):")
     orders = OrderModel()
     for o in orders.get_recent(10):
         items = ", ".join(f"{d['quantity']} x {d['product_name']}" for d in orders.get_order_details(o["order_id"]))
-        lines.append(f"- {o['order_code']} | {format_datetime(o['order_date'])} | {o.get('customer_name') or 'Khách lẻ'} | "
+        lines.append(f"- {o['order_code']} | {format_datetime(o['order_date'])} | "
                      f"{format_currency(o['final_amount'])} | {o['payment_method']} | "
                      f"{STATUS_LABELS.get(o['status'], o['status'])} | {items}")
 
     lines.append("\nTop 5 bán chạy từ trước đến nay:")
     for p in report.get_top_selling_products(5):
-        lines.append(f"- {p['product_name']}: {int(p['total_sold'])} chiếc, {format_currency(p['total_sales'])}")
+        sales = f", {format_currency(p['total_sales'])}" if role in REVENUE_ROLES else ""
+        lines.append(f"- {p['product_name']}: {int(p['total_sold'])} chiếc{sales}")
 
-    lines.append("\nTop 5 khách hàng chi tiêu nhiều nhất:")
-    for c in CustomerModel().get_top_customers(5):
-        lines.append(f"- {c['full_name']} ({c['phone']}): {c['order_count']} đơn, "
-                     f"{format_currency(c['total_spent'])}, {c['loyalty_points']} điểm")
+    if role in CUSTOMER_ROLES:
+        lines.append("\nTop 5 khách hàng chi tiêu nhiều nhất:")
+        for c in CustomerModel().get_top_customers(5):
+            lines.append(f"- {c['full_name']}: {c['order_count']} đơn, "
+                         f"{format_currency(c['total_spent'])}, {c['loyalty_points']} điểm")
+
+    if role not in REVENUE_ROLES:
+        lines.append("\nQUYỀN CỦA NGƯỜI HỎI: không được xem doanh thu, giá vốn, lợi nhuận. Nếu được hỏi thì từ chối, "
+                     "không tự cộng các hóa đơn ở trên để suy ra doanh thu.")
+    if role not in CUSTOMER_ROLES:
+        lines.append("Người hỏi không được xem thông tin khách hàng.")
     return "\n".join(lines)
 
 
@@ -250,11 +289,11 @@ SỐ LIỆU HIỆN TẠI:
 """
 
 
-def lookup_for_question(question):
+def lookup_for_question(question, role):
     """Cho bộ trả lời offline tra trước câu hỏi; nếu nó hiểu được thì gửi kèm kết quả để Gemini dùng số chính xác
     (ví dụ: tra mã hóa đơn, tồn kho một sản phẩm, doanh thu theo khoảng thời gian)."""
     try:
-        result = AssistantEngine().answer(question)
+        result = AssistantEngine(role, external=True).answer(question)
     except Exception:
         return ""
     if result.startswith(("Mình chưa hiểu", "Mình có thể trả lời", "Chào bạn")):
@@ -268,7 +307,7 @@ RETRY_STATUS = (404, 429, 500, 503, 504)
 TIMEOUT_MS = 60_000                     # mỗi model tối đa 60 giây (model 3.5 flash thường mất 30-40 giây)
 
 
-def ask_gemini(question, history):
+def ask_gemini(question, history, role):
     """Gửi câu hỏi (kèm lịch sử hội thoại) cho Gemini và trả về câu trả lời dạng chuỗi."""
     import httpx                      # đi kèm google-genai
     from google import genai          # chỉ cần cài thư viện google-genai khi dùng Gemini
@@ -279,7 +318,8 @@ def ask_gemini(question, history):
     client = genai.Client(api_key=GEMINI_API_KEY, http_options=types.HttpOptions(
         timeout=TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)))
     contents = history + [{"role": "user", "parts": [{"text": question}]}]
-    config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT + build_data_summary() + lookup_for_question(question))
+    config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT + build_data_summary(role)
+                                         + lookup_for_question(question, role))
 
     last_error = None
     for model in [GEMINI_MODEL] + [m for m in FALLBACK_MODELS if m != GEMINI_MODEL]:
@@ -299,7 +339,8 @@ class AssistantController:
     def __init__(self, view, ctx):
         self.view = view
         self.ctx = ctx
-        self.engine = AssistantEngine()          # bộ trả lời offline
+        self.role = ctx.role
+        self.engine = AssistantEngine(self.role)  # bộ trả lời offline
         self.use_gemini = bool(GEMINI_API_KEY)
         self.history = []                        # lịch sử hội thoại gửi cho Gemini
         self.answers = queue.Queue()             # luồng phụ đặt câu trả lời vào đây
@@ -308,11 +349,17 @@ class AssistantController:
         self.view.bind_send(self.handle_question)
         self.view.btn_clear.config(command=self.reset)
         self.view.set_mode("Gemini AI" if self.use_gemini else "Offline (chưa có API key)")
+        blocked = []
+        if self.role not in REVENUE_ROLES:
+            blocked += ["Doanh thu hôm nay", "Doanh thu tháng này", "Lợi nhuận tháng này"]
+        if self.role not in CUSTOMER_ROLES:
+            blocked.append("Khách mua nhiều nhất")
+        self.view.hide_suggestions(blocked)
 
     def load_data(self):
         if not self._greeted:
             name = self.ctx.user.get("full_name", "bạn")
-            self.view.append("bot", f"Xin chào {name}! " + HELP_TEXT)
+            self.view.append("bot", f"Xin chào {name}! " + help_text(self.role))
             self._greeted = True
 
     def focus_search(self):
@@ -347,14 +394,18 @@ class AssistantController:
 
     def _worker(self, question):
         """Chạy trong luồng phụ: gọi Gemini, lỗi thì dùng câu trả lời offline."""
+        reply = DEFAULT_ERROR_REPLY
         try:
-            reply = ask_gemini(question, self.history)
+            reply = ask_gemini(question, self.history, self.role)
             self.history += [{"role": "user", "parts": [{"text": question}]},
                              {"role": "model", "parts": [{"text": reply}]}]
         except Exception as e:
             reason = f"{type(e).__name__}: {e}"[:150]
             reply = self.answer_offline(question) + f"\n\n(Không gọi được Gemini - {reason}. Đã trả lời offline.)"
-        self.answers.put(reply)
+        finally:
+            # Luôn trả một câu về luồng giao diện, kể cả khi bộ trả lời offline cũng lỗi,
+            # nếu không nút Gửi sẽ bị khóa vĩnh viễn.
+            self.answers.put(reply)
 
     def _check_answer(self):
         """Chạy trong luồng giao diện: có câu trả lời thì hiện ra, chưa có thì 200ms sau kiểm tra lại."""

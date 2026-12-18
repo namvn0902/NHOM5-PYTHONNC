@@ -327,15 +327,25 @@ def show_receipt_dialog(parent, order_info: dict, details: list[dict]):
         INVOICE_DIR.mkdir(parents=True, exist_ok=True)
         return INVOICE_DIR / f"HoaDon_{order_info['order_code']}{extension}"
 
+    def save_invoice(extension, content):
+        """Ghi tệp hóa đơn; lỗi ghi tệp (hết quyền, tệp đang bị khóa...) thì báo và trả về None."""
+        try:
+            fpath = invoice_path(extension)
+            fpath.write_text(content, encoding="utf-8")
+        except OSError as e:
+            messagebox.showerror("Không lưu được hóa đơn", str(e), parent=dlg)
+            return None
+        return fpath
+
     def export_html():
-        fpath = invoice_path(".html")
-        fpath.write_text(build_receipt_html(order_info, details), encoding="utf-8")
-        webbrowser.open(fpath.as_uri())   # mở trình duyệt để in / lưu PDF
+        fpath = save_invoice(".html", build_receipt_html(order_info, details))
+        if fpath:
+            webbrowser.open(fpath.as_uri())   # mở trình duyệt để in / lưu PDF
 
     def export_txt():
-        fpath = invoice_path(".txt")
-        fpath.write_text(txt_receipt.get("1.0", tk.END), encoding="utf-8")
-        messagebox.showinfo("Đã lưu", f"Đã lưu hóa đơn tại:\n{fpath}", parent=dlg)
+        fpath = save_invoice(".txt", txt_receipt.get("1.0", tk.END))
+        if fpath:
+            messagebox.showinfo("Đã lưu", f"Đã lưu hóa đơn tại:\n{fpath}", parent=dlg)
 
     ttk.Button(btn_bar, text="🖨 In / Lưu PDF (HTML)", style="Primary.TButton", command=export_html).pack(side=tk.LEFT)
     ttk.Button(btn_bar, text="Lưu TXT", command=export_txt).pack(side=tk.LEFT, padx=GAP)
